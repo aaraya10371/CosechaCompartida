@@ -6,6 +6,7 @@ import cosecha.comun.Respuesta;
 import cosecha.comun.Sesion;
 import cosecha.comun.Solicitud;
 import cosecha.modelo.CategoriaAlimento;
+import cosecha.modelo.EstadoPropuesta;
 import cosecha.modelo.EstadoPublicacion;
 import cosecha.modelo.PropuestaIntercambio;
 import cosecha.modelo.Publicacion;
@@ -85,11 +86,20 @@ public class PruebaIntegracion {
                 .con("fechaLimite", hoy.plusDays(12)));
         comprobar(editada.esExitosa(), "HU10 - Editar publicación vigente sin propuestas");
 
-        // HU05: Propuestas de intercambio
+        // HU05 y HU07: Propuestas de intercambio, consulta y cancelación
         comprobar(!proponer(ana, mangos.getId(), "Limones").esExitosa(),
                 "HU05 - Impedir propuesta sobre publicación propia");
         PropuestaIntercambio propCarla = (PropuestaIntercambio) proponer(carla, mangos.getId(), "Culantro").getDatos();
         comprobar(propCarla != null, "HU05 - Enviar propuesta de otro vecino");
+
+        @SuppressWarnings("unchecked")
+        List<PropuestaIntercambio> enviadasCarla = (List<PropuestaIntercambio>) carla.enviarOFallar(
+                new Solicitud(Operacion.LISTAR_PROPUESTAS_ENVIADAS)).getDatos();
+        @SuppressWarnings("unchecked")
+        List<PropuestaIntercambio> recibidasAna = (List<PropuestaIntercambio>) ana.enviarOFallar(
+                new Solicitud(Operacion.LISTAR_PROPUESTAS_RECIBIDAS)).getDatos();
+        comprobar(enviadasCarla.size() == 1 && recibidasAna.size() == 1,
+                "HU07 - Consultar propuestas enviadas y recibidas");
 
         // HU10: Reglas con propuestas pendientes, retiro y eliminación
         Respuesta intentoEdicion = ana.enviar(new Solicitud(Operacion.EDITAR_PUBLICACION)
@@ -106,12 +116,19 @@ public class PruebaIntegracion {
 
         Publicacion limones = (Publicacion) crearPublicacion(ana, "Limones", new BigDecimal("10"), hoy.plusDays(7))
                 .getDatos();
+        PropuestaIntercambio propTemp = (PropuestaIntercambio) proponer(carla, limones.getId(), "Tomates").getDatos();
+        PropuestaIntercambio cancelada = (PropuestaIntercambio) carla.enviarOFallar(
+                new Solicitud(Operacion.CANCELAR_PROPUESTA).con("idPropuesta", propTemp.getId())).getDatos();
+        comprobar(cancelada.getEstado() == EstadoPropuesta.CANCELADA,
+                "HU07 - Cancelar propuesta pendiente propia");
         comprobar(ana.enviar(new Solicitud(Operacion.RETIRAR_PUBLICACION)
                 .con("idPublicacion", limones.getId())).esExitosa(),
                 "HU10 - Retirar publicación disponible");
+        Publicacion chayotes = (Publicacion) crearPublicacion(ana, "Chayotes", new BigDecimal("5"), hoy.plusDays(7))
+                .getDatos();
         comprobar(ana.enviar(new Solicitud(Operacion.ELIMINAR_PUBLICACION)
-                .con("idPublicacion", limones.getId())).esExitosa(),
-                "HU10 - Eliminar publicación retirada sin propuestas");
+                .con("idPublicacion", chayotes.getId())).esExitosa(),
+                "HU10 - Eliminar publicación sin propuestas");
 
         // HU11: Actualización de perfil
         Usuario perfil = (Usuario) ana.enviarOFallar(new Solicitud(Operacion.ACTUALIZAR_PERFIL)
@@ -166,7 +183,7 @@ public class PruebaIntegracion {
             @SuppressWarnings("unchecked")
             List<Publicacion> mias = (List<Publicacion>) anaReinicio.enviarOFallar(
                     new Solicitud(Operacion.LISTAR_MIS_PUBLICACIONES)).getDatos();
-            comprobar(mias.size() == 1 && mias.get(0).getPropuestasPendientes() == 2,
+            comprobar(mias.size() == 2 && mias.get(1).getPropuestasPendientes() == 2,
                     "Persistencia - Los datos y propuestas se mantienen al reiniciar el servidor");
             anaReinicio.cerrar();
         } finally {

@@ -15,7 +15,11 @@ public enum Operacion {
     RETIRAR_PUBLICACION(true),
     ELIMINAR_PUBLICACION(true),
 
-    ENVIAR_PROPUESTA(true);
+    ENVIAR_PROPUESTA(true),
+    LISTAR_PROPUESTAS_RECIBIDAS(true),
+    LISTAR_PROPUESTAS_ENVIADAS(true),
+    RECHAZAR_PROPUESTA(true),
+    CANCELAR_PROPUESTA(true);
 
     private final boolean requiereSesion;
 

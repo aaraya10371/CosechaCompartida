@@ -9,6 +9,28 @@ public class PropuestaRepositorio extends RepositorioMemoria<PropuestaIntercambi
 
     private static final long serialVersionUID = 1L;
 
+    public List<PropuestaIntercambio> listarRecibidas(long idUsuario) {
+        List<PropuestaIntercambio> resultado = new ArrayList<>();
+        for (PropuestaIntercambio p : registros.values()) {
+            if (p.getPublicacion().esDe(idUsuario)) {
+                resultado.add(p);
+            }
+        }
+        ordenarRecientes(resultado);
+        return resultado;
+    }
+
+    public List<PropuestaIntercambio> listarEnviadas(long idUsuario) {
+        List<PropuestaIntercambio> resultado = new ArrayList<>();
+        for (PropuestaIntercambio p : registros.values()) {
+            if (p.getProponente().getId() == idUsuario) {
+                resultado.add(p);
+            }
+        }
+        ordenarRecientes(resultado);
+        return resultado;
+    }
+
     public boolean existePendiente(long idPublicacion, long idProponente) {
         for (PropuestaIntercambio p : registros.values()) {
             if (p.estaPendiente()

@@ -172,11 +172,11 @@ public class PantallaDetalle extends PantallaBase {
                 .con("unidad", (UnidadMedida) unidad.getSelectedItem())
                 .con("mensaje", mensaje.getText());
         ejecutar(s, r -> {
-            mostrarInfo(r.getMensaje());
+            mostrarInfo(r.getMensaje() + " Podés seguirla en Propuestas -> Enviadas.");
             alimento.setText("");
             cantidad.setText("");
             mensaje.setText("");
-            ventana.mostrar(VentanaPrincipal.EXPLORAR);
+            ventana.verPropuestas(true);
         });
     }
 

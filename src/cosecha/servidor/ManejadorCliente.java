@@ -138,6 +138,16 @@ public class ManejadorCliente implements Runnable {
                 return Respuesta.ok(intercambios.enviarPropuesta(id, s.getLong("idPublicacion"),
                         s.getTexto("alimento"), s.getDecimal("cantidad"), s.getEnum("unidad", UnidadMedida.class),
                         s.getTexto("mensaje")), "¡Propuesta enviada!");
+            case LISTAR_PROPUESTAS_RECIBIDAS:
+                return Respuesta.ok(intercambios.listarPropuestasRecibidas(id));
+            case LISTAR_PROPUESTAS_ENVIADAS:
+                return Respuesta.ok(intercambios.listarPropuestasEnviadas(id));
+            case RECHAZAR_PROPUESTA:
+                return Respuesta.ok(intercambios.rechazarPropuesta(id, s.getLong("idPropuesta")),
+                        "Propuesta rechazada.");
+            case CANCELAR_PROPUESTA:
+                return Respuesta.ok(intercambios.cancelarPropuesta(id, s.getLong("idPropuesta")),
+                        "Propuesta cancelada.");
             default:
                 return Respuesta.error("Operación no soportada: " + op);
         }

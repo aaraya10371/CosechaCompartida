@@ -11,7 +11,7 @@ Cosecha Compartida es una aplicación cliente-servidor en Java pensada para que 
 
 En este segundo avance se construyó la arquitectura cliente-servidor con sockets TCP, manejo de múltiples clientes con hilos, serialización en archivo y la interfaz gráfica en Swing siguiendo los prototipos diseñados en Figma.
 
-## Alcance de este Avance 2 (7 de 11 historias — 64%)
+## Alcance de este Avance 2 (8 de 11 historias — 73%)
 
 **Historias de usuario implementadas en este avance:**
 - **HU01 - Registrar una cuenta:** creación de cuenta validando campos obligatorios, formato/unicidad de correo y coincidencia de contraseñas (`P01`).
@@ -19,11 +19,12 @@ En este segundo avance se construyó la arquitectura cliente-servidor con socket
 - **HU03 - Publicar alimentos:** registro de lotes con categoría, cantidad, unidad, zona, preferencias, descripción y fecha límite (`P03`).
 - **HU04 - Buscar publicaciones:** exploración de lotes disponibles y vigentes con filtros combinables por alimento, zona y categoría (`P02`).
 - **HU05 - Proponer un intercambio:** vista de detalle del lote y envío de propuesta validando que no sea publicación propia ni duplicada (`P04`).
+- **HU07 - Consultar y cancelar mis propuestas:** listado de propuestas recibidas y enviadas, cancelación de propuestas pendientes enviadas y rechazo de ofertas recibidas (`P05`).
 - **HU10 - Administrar mis publicaciones:** consulta, edición, retiro y eliminación de lotes propios respetando si tienen propuestas pendientes (`P03`).
 - **HU11 - Actualizar mi perfil:** edición de nombre y zona predeterminada conservando el correo de acceso (`P09`).
 
 **Pendiente para la Entrega Final:**
-- Resolución de propuestas recibidas/enviadas y registro del acuerdo de entrega (**HU06**, **HU07**).
+- Aceptación de propuestas registrando punto y fecha de entrega (**HU06**).
 - Seguimiento de intercambios, confirmación de entregas e historial personal (**HU08**, **HU09**).
 - Migración del almacenamiento en archivo (`datos/cosecha.dat`) a base de datos relacional con JDBC, tal como se planteó en el diseño del Avance 1.
 

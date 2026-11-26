@@ -124,6 +124,45 @@ public class ServicioIntercambios extends ServicioBase {
         });
     }
 
+    public ArrayList<PropuestaIntercambio> listarPropuestasRecibidas(long idUsuario) throws CosechaException {
+        return enTransaccion(() -> {
+            actualizarVencimientos();
+            return new ArrayList<>(almacen.propuestas().listarRecibidas(idUsuario));
+        });
+    }
+
+    public ArrayList<PropuestaIntercambio> listarPropuestasEnviadas(long idUsuario) throws CosechaException {
+        return enTransaccion(() -> {
+            actualizarVencimientos();
+            return new ArrayList<>(almacen.propuestas().listarEnviadas(idUsuario));
+        });
+    }
+
+    public PropuestaIntercambio rechazarPropuesta(long idUsuario, long idPropuesta) throws CosechaException {
+        return enTransaccion(() -> {
+            PropuestaIntercambio propuesta = propuesta(idPropuesta);
+            if (!propuesta.getPublicacion().esDe(idUsuario)) {
+                throw new AccesoDenegadoException("Solo quien publicó el lote puede rechazar propuestas.");
+            }
+            propuesta.rechazar();
+            return propuesta;
+        });
+    }
+
+    public PropuestaIntercambio cancelarPropuesta(long idUsuario, long idPropuesta) throws CosechaException {
+        return enTransaccion(() -> {
+            PropuestaIntercambio propuesta = propuesta(idPropuesta);
+            if (propuesta.getProponente().getId() != idUsuario) {
+                throw new AccesoDenegadoException("Solo quien envió la propuesta puede cancelarla.");
+            }
+            if (!propuesta.estaPendiente()) {
+                throw new ReglaNegocioException("Solo se pueden cancelar propuestas pendientes.");
+            }
+            propuesta.cancelar();
+            return propuesta;
+        });
+    }
+
     private void actualizarVencimientos() throws ReglaNegocioException {
         LocalDate hoy = hoy();
         for (Publicacion p : almacen.publicaciones().listarPorEstado(EstadoPublicacion.DISPONIBLE)) {
@@ -163,6 +202,14 @@ public class ServicioIntercambios extends ServicioBase {
         }
         if (!p.esDe(idUsuario)) {
             throw new AccesoDenegadoException("Esta publicación no es tuya.");
+        }
+        return p;
+    }
+
+    private PropuestaIntercambio propuesta(long id) throws NoEncontradoException {
+        PropuestaIntercambio p = almacen.propuestas().buscarPorId(id);
+        if (p == null) {
+            throw new NoEncontradoException("La propuesta ya no existe.");
         }
         return p;
     }
