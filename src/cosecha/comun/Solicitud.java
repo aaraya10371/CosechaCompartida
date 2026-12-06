@@ -4,6 +4,7 @@ import cosecha.excepciones.ValidacionException;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -62,6 +63,11 @@ public class Solicitud implements Serializable {
     public LocalDate getFecha(String clave) {
         Object v = datos.get(clave);
         return v instanceof LocalDate ? (LocalDate) v : null;
+    }
+
+    public LocalDateTime getFechaHora(String clave) {
+        Object v = datos.get(clave);
+        return v instanceof LocalDateTime ? (LocalDateTime) v : null;
     }
 
     @SuppressWarnings("unchecked")

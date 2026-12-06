@@ -6,8 +6,10 @@ import cosecha.comun.Respuesta;
 import cosecha.comun.Sesion;
 import cosecha.comun.Solicitud;
 import cosecha.modelo.CategoriaAlimento;
+import cosecha.modelo.EstadoIntercambio;
 import cosecha.modelo.EstadoPropuesta;
 import cosecha.modelo.EstadoPublicacion;
+import cosecha.modelo.Intercambio;
 import cosecha.modelo.PropuestaIntercambio;
 import cosecha.modelo.Publicacion;
 import cosecha.modelo.UnidadMedida;
@@ -17,6 +19,8 @@ import cosecha.servidor.datos.AlmacenDatos;
 import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 // Clase de prueba para verificar el flujo del Avance 2 entre cliente y servidor
@@ -135,21 +139,47 @@ public class PruebaIntegracion {
                 .con("nombre", "Ana María Pérez").con("zona", "Palmares")).getDatos();
         comprobar("Palmares".equals(perfil.getZona()), "HU11 - Actualizar datos del perfil");
 
-        // Prueba de concurrencia: dos sesiones de Beto intentan proponer sobre el mismo lote a la vez
+        // HU06: Aceptar propuesta con punto y fecha de entrega (reserva lote y rechaza las demás)
+        PropuestaIntercambio propBeto = (PropuestaIntercambio) proponer(beto, mangos.getId(), "Aguacates").getDatos();
+        comprobar(!aceptar(ana, propBeto.getId(), hoy).esExitosa(),
+                "HU06 - Rechazar fecha de entrega que no sea posterior a hoy");
+        Respuesta respAceptar = aceptar(ana, propBeto.getId(), hoy.plusDays(3));
+        comprobar(respAceptar.esExitosa(), "HU06 - Aceptar propuesta y registrar lugar y fecha de entrega");
+        Intercambio acuerdo = (Intercambio) respAceptar.getDatos();
+        comprobar(acuerdo != null && acuerdo.getEstado() == EstadoIntercambio.PENDIENTE_ENTREGA,
+                "HU06 - El intercambio queda pendiente de entrega");
+
+        @SuppressWarnings("unchecked")
+        List<PropuestaIntercambio> enviadasCarlaDespues = (List<PropuestaIntercambio>) carla.enviarOFallar(
+                new Solicitud(Operacion.LISTAR_PROPUESTAS_ENVIADAS)).getDatos();
+        boolean carlaRechazada = false;
+        for (PropuestaIntercambio p : enviadasCarlaDespues) {
+            if (p.getId() == propCarla.getId() && p.getEstado() == EstadoPropuesta.RECHAZADA) {
+                carlaRechazada = true;
+            }
+        }
+        comprobar(carlaRechazada, "HU06 - Al aceptar una propuesta, las demás pendientes se rechazan");
+
+        // Prueba de concurrencia: dos sesiones de Beto intentan aceptar propuestas del mismo lote a la vez
+        Publicacion papayas = (Publicacion) crearPublicacion(beto, "Papayas", new BigDecimal("2"), hoy.plusDays(5))
+                .getDatos();
+        PropuestaIntercambio p1 = (PropuestaIntercambio) proponer(ana, papayas.getId(), "Limones").getDatos();
+        PropuestaIntercambio p2 = (PropuestaIntercambio) proponer(carla, papayas.getId(), "Chayotes").getDatos();
+
         ClienteConexion sesionBeto1 = iniciarSesion("beto@correo.com");
         ClienteConexion sesionBeto2 = iniciarSesion("beto@correo.com");
         Respuesta[] resultados = new Respuesta[2];
 
         Thread h1 = new Thread(() -> {
             try {
-                resultados[0] = proponer(sesionBeto1, mangos.getId(), "Aguacates");
+                resultados[0] = aceptar(sesionBeto1, p1.getId(), hoy.plusDays(2));
             } catch (Exception e) {
                 System.err.println(e.getMessage());
             }
         });
         Thread h2 = new Thread(() -> {
             try {
-                resultados[1] = proponer(sesionBeto2, mangos.getId(), "Chayotes");
+                resultados[1] = aceptar(sesionBeto2, p2.getId(), hoy.plusDays(2));
             } catch (Exception e) {
                 System.err.println(e.getMessage());
             }
@@ -160,9 +190,9 @@ public class PruebaIntegracion {
         h1.join();
         h2.join();
 
-        boolean soloUnaEntro = (resultados[0].esExitosa() && !resultados[1].esExitosa())
+        boolean soloUnaGano = (resultados[0].esExitosa() && !resultados[1].esExitosa())
                 || (!resultados[0].esExitosa() && resultados[1].esExitosa());
-        comprobar(soloUnaEntro, "Concurrencia - Solo se permite una propuesta pendiente por vecino en el mismo lote");
+        comprobar(soloUnaGano, "Concurrencia - Solo una propuesta se acepta para el mismo lote");
 
         // Cierre de sesión y persistencia al reiniciar el servidor
         comprobar(carla.enviar(new Solicitud(Operacion.CERRAR_SESION)).esExitosa(),
@@ -183,8 +213,8 @@ public class PruebaIntegracion {
             @SuppressWarnings("unchecked")
             List<Publicacion> mias = (List<Publicacion>) anaReinicio.enviarOFallar(
                     new Solicitud(Operacion.LISTAR_MIS_PUBLICACIONES)).getDatos();
-            comprobar(mias.size() == 2 && mias.get(1).getPropuestasPendientes() == 2,
-                    "Persistencia - Los datos y propuestas se mantienen al reiniciar el servidor");
+            comprobar(mias.size() == 2 && mias.get(1).getEstado() == EstadoPublicacion.RESERVADA,
+                    "Persistencia - Los lotes reservados y acuerdos se mantienen al reiniciar el servidor");
             anaReinicio.cerrar();
         } finally {
             servidorReiniciado.detener();
@@ -253,5 +283,12 @@ public class PruebaIntegracion {
                 .con("cantidad", new BigDecimal("2"))
                 .con("unidad", UnidadMedida.KG)
                 .con("mensaje", "Hola, me interesa intercambiar"));
+    }
+
+    private static Respuesta aceptar(ClienteConexion c, long idPropuesta, LocalDate dia) throws Exception {
+        return c.enviar(new Solicitud(Operacion.ACEPTAR_PROPUESTA)
+                .con("idPropuesta", idPropuesta)
+                .con("lugar", "Parque central")
+                .con("fechaEntrega", LocalDateTime.of(dia, LocalTime.of(10, 0))));
     }
 }

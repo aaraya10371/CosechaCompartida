@@ -6,6 +6,7 @@ import cosecha.comun.Operacion;
 import cosecha.comun.Sesion;
 import cosecha.comun.Solicitud;
 import cosecha.excepciones.ConexionException;
+import cosecha.modelo.PropuestaIntercambio;
 import cosecha.modelo.Usuario;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -34,6 +35,7 @@ public class VentanaPrincipal extends JFrame {
     public static final String DETALLE = "detalle";
     public static final String MIS_PUBLICACIONES = "mis";
     public static final String PROPUESTAS = "propuestas";
+    public static final String ACORDAR = "acordar";
     public static final String PERFIL = "perfil";
 
     private final ClienteConexion conexion;
@@ -50,6 +52,7 @@ public class VentanaPrincipal extends JFrame {
 
     private final PantallaDetalle detalle;
     private final PantallaPropuestas propuestas;
+    private final PantallaAcordarEntrega acordar;
 
     public VentanaPrincipal(ClienteConexion conexion) {
         super("Cosecha Compartida");
@@ -70,6 +73,7 @@ public class VentanaPrincipal extends JFrame {
         detalle = registrar(DETALLE, new PantallaDetalle(this));
         registrar(MIS_PUBLICACIONES, new PantallaMisPublicaciones(this));
         propuestas = registrar(PROPUESTAS, new PantallaPropuestas(this));
+        acordar = registrar(ACORDAR, new PantallaAcordarEntrega(this));
         registrar(PERFIL, new PantallaPerfil(this));
 
         addWindowListener(new WindowAdapter() {
@@ -154,6 +158,11 @@ public class VentanaPrincipal extends JFrame {
     public void verPublicacion(long idPublicacion) {
         detalle.setPublicacion(idPublicacion);
         mostrar(DETALLE);
+    }
+
+    public void acordarEntrega(PropuestaIntercambio propuesta) {
+        acordar.setPropuesta(propuesta);
+        mostrar(ACORDAR);
     }
 
     public void verPropuestas(boolean enviadas) {

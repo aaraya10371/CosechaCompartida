@@ -167,7 +167,7 @@ public class PantallaMisPublicaciones extends PantallaBase {
         if (p.getEstado() == EstadoPublicacion.RESERVADA) {
             return "Lote reservado";
         }
-        return p.isTieneAsociados() ? "Con historial de propuestas" : "Sin propuestas registradas";
+        return p.isTieneAsociados() ? "Con historial de propuestas" : "Sin propuestas ni intercambios";
     }
 
     private void seleccionar(Publicacion p) {
@@ -219,7 +219,7 @@ public class PantallaMisPublicaciones extends PantallaBase {
                 nota.setText("Este lote está " + p.getEstado().getEtiqueta().toLowerCase()
                         + ": solo se puede consultar" + (puedeEliminar ? " o eliminar." : "."));
             } else if (!puedeEliminar) {
-                nota.setText("Tiene propuestas asociadas: podés retirarlo, pero no eliminarlo.");
+                nota.setText("Tiene propuestas o intercambios asociados: podés retirarlo, pero no eliminarlo.");
             } else {
                 nota.setText("Retirar conserva el registro; eliminar lo borra definitivamente.");
             }

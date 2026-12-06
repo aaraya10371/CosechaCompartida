@@ -19,6 +19,7 @@ public class AlmacenDatos {
         UsuarioRepositorio usuarios = new UsuarioRepositorio();
         PublicacionRepositorio publicaciones = new PublicacionRepositorio();
         PropuestaRepositorio propuestas = new PropuestaRepositorio();
+        IntercambioRepositorio intercambios = new IntercambioRepositorio();
     }
 
     private final File archivo;
@@ -115,5 +116,9 @@ public class AlmacenDatos {
 
     public PropuestaRepositorio propuestas() {
         return estado.propuestas;
+    }
+
+    public IntercambioRepositorio intercambios() {
+        return estado.intercambios;
     }
 }

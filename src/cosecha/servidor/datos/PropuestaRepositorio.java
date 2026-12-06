@@ -61,11 +61,13 @@ public class PropuestaRepositorio extends RepositorioMemoria<PropuestaIntercambi
         return false;
     }
 
-    public int rechazarPendientes(long idPublicacion) throws ReglaNegocioException {
+    public int rechazarPendientes(long idPublicacion, long idAceptada) throws ReglaNegocioException {
         int total = 0;
         for (PropuestaIntercambio p : listarPendientes(idPublicacion)) {
-            p.rechazar();
-            total++;
+            if (p.getId() != idAceptada) {
+                p.rechazar();
+                total++;
+            }
         }
         return total;
     }

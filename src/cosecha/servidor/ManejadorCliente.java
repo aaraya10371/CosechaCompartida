@@ -142,6 +142,10 @@ public class ManejadorCliente implements Runnable {
                 return Respuesta.ok(intercambios.listarPropuestasRecibidas(id));
             case LISTAR_PROPUESTAS_ENVIADAS:
                 return Respuesta.ok(intercambios.listarPropuestasEnviadas(id));
+            case ACEPTAR_PROPUESTA:
+                return Respuesta.ok(intercambios.aceptarPropuesta(id, s.getLong("idPropuesta"),
+                        s.getTexto("lugar"), s.getFechaHora("fechaEntrega")),
+                        "¡Acuerdo creado! El lote quedó reservado.");
             case RECHAZAR_PROPUESTA:
                 return Respuesta.ok(intercambios.rechazarPropuesta(id, s.getLong("idPropuesta")),
                         "Propuesta rechazada.");

@@ -4,8 +4,10 @@ import cosecha.excepciones.AccesoDenegadoException;
 import cosecha.excepciones.CosechaException;
 import cosecha.excepciones.NoEncontradoException;
 import cosecha.excepciones.ReglaNegocioException;
+import cosecha.excepciones.ValidacionException;
 import cosecha.modelo.CategoriaAlimento;
 import cosecha.modelo.EstadoPublicacion;
+import cosecha.modelo.Intercambio;
 import cosecha.modelo.PropuestaIntercambio;
 import cosecha.modelo.Publicacion;
 import cosecha.modelo.UnidadMedida;
@@ -13,6 +15,7 @@ import cosecha.modelo.Usuario;
 import cosecha.servidor.datos.AlmacenDatos;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 
 public class ServicioIntercambios extends ServicioBase {
@@ -80,7 +83,7 @@ public class ServicioIntercambios extends ServicioBase {
             actualizarVencimientos();
             Publicacion p = publicacionPropia(idUsuario, idPublicacion);
             p.retirar();
-            almacen.propuestas().rechazarPendientes(idPublicacion);
+            almacen.propuestas().rechazarPendientes(idPublicacion, 0);
             almacen.publicaciones().actualizar(p);
             return completarInfo(p);
         });
@@ -93,9 +96,10 @@ public class ServicioIntercambios extends ServicioBase {
             if (p.getEstado() != EstadoPublicacion.DISPONIBLE && p.getEstado() != EstadoPublicacion.RETIRADA) {
                 throw new ReglaNegocioException("Solo se pueden eliminar lotes disponibles o retirados.");
             }
-            if (almacen.propuestas().existeAlguna(idPublicacion)) {
+            if (almacen.propuestas().existeAlguna(idPublicacion)
+                    || almacen.intercambios().existePorPublicacion(idPublicacion)) {
                 throw new ReglaNegocioException(
-                        "Este lote tiene propuestas asociadas. Podés retirarlo, pero no eliminarlo.");
+                        "Este lote tiene propuestas o intercambios asociados. Podés retirarlo, pero no eliminarlo.");
             }
             almacen.publicaciones().eliminar(idPublicacion);
             return null;
@@ -138,6 +142,48 @@ public class ServicioIntercambios extends ServicioBase {
         });
     }
 
+    // Se hace todo dentro de una sola transacción para evitar reservas duplicadas al mismo tiempo
+    public Intercambio aceptarPropuesta(long idUsuario, long idPropuesta, String lugarEntrega,
+            LocalDateTime fechaEntrega) throws CosechaException {
+        if (lugarEntrega == null || lugarEntrega.trim().isEmpty()) {
+            throw new ValidacionException("Indicá el punto de encuentro.");
+        }
+        if (fechaEntrega == null) {
+            throw new ValidacionException("Indicá la fecha y la hora de entrega.");
+        }
+        return enTransaccion(() -> {
+            actualizarVencimientos();
+            PropuestaIntercambio propuesta = propuesta(idPropuesta);
+            Publicacion p = almacen.publicaciones().buscarParaActualizar(propuesta.getPublicacion().getId());
+            if (p == null) {
+                throw new NoEncontradoException("La publicación ya no existe.");
+            }
+            if (!p.esDe(idUsuario)) {
+                throw new AccesoDenegadoException("Solo quien publicó el lote puede aceptar propuestas.");
+            }
+            if (!p.estaDisponible(hoy())) {
+                throw new ReglaNegocioException("Este lote ya no está disponible.");
+            }
+            if (!propuesta.estaPendiente()) {
+                throw new ReglaNegocioException("Esta propuesta ya no está pendiente.");
+            }
+            LocalDate dia = fechaEntrega.toLocalDate();
+            if (!dia.isAfter(hoy())) {
+                throw new ValidacionException("La fecha de entrega debe ser posterior a hoy.");
+            }
+            if (dia.isAfter(p.getFechaLimite())) {
+                throw new ValidacionException("La fecha de entrega no puede pasar de la fecha límite del lote ("
+                        + p.getFechaLimite() + ").");
+            }
+            p.reservar(hoy());
+            propuesta.aceptar();
+            almacen.propuestas().rechazarPendientes(p.getId(), propuesta.getId());
+            Intercambio intercambio = new Intercambio(propuesta, lugarEntrega, fechaEntrega);
+            almacen.intercambios().insertar(intercambio);
+            return intercambio;
+        });
+    }
+
     public PropuestaIntercambio rechazarPropuesta(long idUsuario, long idPropuesta) throws CosechaException {
         return enTransaccion(() -> {
             PropuestaIntercambio propuesta = propuesta(idPropuesta);
@@ -168,14 +214,15 @@ public class ServicioIntercambios extends ServicioBase {
         for (Publicacion p : almacen.publicaciones().listarPorEstado(EstadoPublicacion.DISPONIBLE)) {
             if (p.getFechaLimite().isBefore(hoy)) {
                 p.vencer();
-                almacen.propuestas().rechazarPendientes(p.getId());
+                almacen.propuestas().rechazarPendientes(p.getId(), 0);
             }
         }
     }
 
     private Publicacion completarInfo(Publicacion p) {
         p.setPropuestasPendientes(almacen.propuestas().listarPendientes(p.getId()).size());
-        p.setTieneAsociados(almacen.propuestas().existeAlguna(p.getId()));
+        p.setTieneAsociados(almacen.propuestas().existeAlguna(p.getId())
+                || almacen.intercambios().existePorPublicacion(p.getId()));
         return p;
     }
 

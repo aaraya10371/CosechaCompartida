@@ -18,6 +18,7 @@ public enum Operacion {
     ENVIAR_PROPUESTA(true),
     LISTAR_PROPUESTAS_RECIBIDAS(true),
     LISTAR_PROPUESTAS_ENVIADAS(true),
+    ACEPTAR_PROPUESTA(true),
     RECHAZAR_PROPUESTA(true),
     CANCELAR_PROPUESTA(true);
 

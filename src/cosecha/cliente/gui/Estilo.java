@@ -8,6 +8,8 @@ import java.awt.Font;
 import java.awt.GraphicsEnvironment;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +38,8 @@ public class Estilo {
 
     private static final String[] MESES = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep",
         "oct", "nov", "dic"};
+    private static final String[] MESES_LARGOS = {"enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"};
 
     private Estilo() {
     }
@@ -78,6 +82,17 @@ public class Estilo {
         return f == null ? "" : f.getDayOfMonth() + " " + MESES[f.getMonthValue() - 1] + " " + f.getYear();
     }
 
+    public static String fechaLarga(LocalDate f) {
+        return f.getDayOfMonth() + " de " + MESES_LARGOS[f.getMonthValue() - 1];
+    }
+
+    public static String fechaHora(LocalDateTime f) {
+        int h = f.getHour();
+        String sufijo = h < 12 ? "a. m." : "p. m.";
+        int h12 = h % 12 == 0 ? 12 : h % 12;
+        return fechaLarga(f.toLocalDate()) + " · " + h12 + ":" + String.format("%02d", f.getMinute()) + " " + sufijo;
+    }
+
     public static String fechaCorta(LocalDate f) {
         return f == null ? "" : f.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
@@ -97,6 +112,20 @@ public class Estilo {
             return LocalDate.of(anio, mes, dia);
         } catch (NumberFormatException | DateTimeException e) {
             throw new ValidacionException("La fecha no es válida. Usá el formato dd/mm/aaaa, por ejemplo 18/10/2026.");
+        }
+    }
+
+    public static LocalTime leerHora(String texto) throws ValidacionException {
+        try {
+            String[] partes = texto.trim().split(":");
+            if (partes.length != 2) {
+                throw new ValidacionException("La hora debe tener el formato HH:mm (24 horas), por ejemplo 10:00 o 16:30.");
+            }
+            int hora = Integer.parseInt(partes[0].trim());
+            int minuto = Integer.parseInt(partes[1].trim());
+            return LocalTime.of(hora, minuto);
+        } catch (NumberFormatException | DateTimeException e) {
+            throw new ValidacionException("La hora debe tener el formato HH:mm (24 horas), por ejemplo 10:00 o 16:30.");
         }
     }
 

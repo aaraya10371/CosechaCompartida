@@ -25,7 +25,7 @@ public class PantallaPropuestas extends PantallaBase {
     public PantallaPropuestas(VentanaPrincipal ventana) {
         super(ventana);
         Ui.agregar(contenido, Ui.encabezado("Una cosecha, muchas posibilidades", "Mis propuestas",
-                "Revisá las ofertas recibidas por tus lotes y las propuestas que enviaste."));
+                "Revisá las ofertas y elegí el intercambio que mejor te funcione."));
         pestanaRecibidas.setPreferredSize(new Dimension(142, 36));
         pestanaEnviadas.setPreferredSize(new Dimension(142, 36));
         pestanaRecibidas.addActionListener(e -> cambiarPestana(false));
@@ -35,8 +35,8 @@ public class PantallaPropuestas extends PantallaBase {
         Ui.agregar(contenido, lista);
         Ui.espacio(contenido, 4);
         Ui.agregar(contenido, Ui.cajaInfo("Vos elegís con quién compartir",
-                "Podés cancelar tus propuestas enviadas mientras sigan pendientes o rechazar las ofertas que no "
-                + "coincidan con lo que buscás."));
+                "Las propuestas pendientes pueden cancelarse. Aceptar reserva el lote para ese intercambio "
+                + "y rechaza automáticamente las demás."));
     }
 
     public void setMostrarEnviadas(boolean enviadas) {
@@ -110,6 +110,9 @@ public class PantallaPropuestas extends PantallaBase {
             if (mostrarEnviadas) {
                 agregarAccion(acciones, new Boton("Cancelar propuesta", Boton.Tipo.PELIGRO), () -> cancelar(p));
             } else {
+                agregarAccion(acciones, new Boton("Revisar y aceptar", Boton.Tipo.PRIMARIO),
+                        () -> ventana.acordarEntrega(p));
+                Ui.espacio(acciones, 8);
                 agregarAccion(acciones, new Boton("Rechazar", Boton.Tipo.PELIGRO), () -> rechazar(p));
             }
         }
