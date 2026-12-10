@@ -165,7 +165,7 @@ public class PantallaMisPublicaciones extends PantallaBase {
             return "Hasta el " + Estilo.fecha(p.getFechaLimite());
         }
         if (p.getEstado() == EstadoPublicacion.RESERVADA) {
-            return "Lote reservado";
+            return "Reservado: revisá Intercambios";
         }
         return p.isTieneAsociados() ? "Con historial de propuestas" : "Sin propuestas ni intercambios";
     }

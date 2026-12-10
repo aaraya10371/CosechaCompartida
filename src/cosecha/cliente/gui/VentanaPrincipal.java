@@ -36,6 +36,7 @@ public class VentanaPrincipal extends JFrame {
     public static final String MIS_PUBLICACIONES = "mis";
     public static final String PROPUESTAS = "propuestas";
     public static final String ACORDAR = "acordar";
+    public static final String INTERCAMBIOS = "intercambios";
     public static final String PERFIL = "perfil";
 
     private final ClienteConexion conexion;
@@ -53,6 +54,7 @@ public class VentanaPrincipal extends JFrame {
     private final PantallaDetalle detalle;
     private final PantallaPropuestas propuestas;
     private final PantallaAcordarEntrega acordar;
+    private final PantallaIntercambios intercambios;
 
     public VentanaPrincipal(ClienteConexion conexion) {
         super("Cosecha Compartida");
@@ -74,6 +76,7 @@ public class VentanaPrincipal extends JFrame {
         registrar(MIS_PUBLICACIONES, new PantallaMisPublicaciones(this));
         propuestas = registrar(PROPUESTAS, new PantallaPropuestas(this));
         acordar = registrar(ACORDAR, new PantallaAcordarEntrega(this));
+        intercambios = registrar(INTERCAMBIOS, new PantallaIntercambios(this));
         registrar(PERFIL, new PantallaPerfil(this));
 
         addWindowListener(new WindowAdapter() {
@@ -115,7 +118,7 @@ public class VentanaPrincipal extends JFrame {
         menu.setOpaque(false);
         menu.add(lema);
         String[][] opciones = {{EXPLORAR, "Explorar"}, {MIS_PUBLICACIONES, "Mis publicaciones"},
-            {PROPUESTAS, "Propuestas"}};
+            {PROPUESTAS, "Propuestas"}, {INTERCAMBIOS, "Intercambios"}};
         for (String[] op : opciones) {
             Boton b = new Boton(op[1], Boton.Tipo.NAV);
             b.setPreferredSize(new Dimension(op[1].length() > 12 ? 150 : 118, 36));
@@ -168,6 +171,11 @@ public class VentanaPrincipal extends JFrame {
     public void verPropuestas(boolean enviadas) {
         propuestas.setMostrarEnviadas(enviadas);
         mostrar(PROPUESTAS);
+    }
+
+    public void verIntercambios(boolean historial) {
+        intercambios.setMostrarHistorial(historial);
+        mostrar(INTERCAMBIOS);
     }
 
     public void iniciarSesion(Sesion nueva) {

@@ -152,6 +152,16 @@ public class ManejadorCliente implements Runnable {
             case CANCELAR_PROPUESTA:
                 return Respuesta.ok(intercambios.cancelarPropuesta(id, s.getLong("idPropuesta")),
                         "Propuesta cancelada.");
+            case LISTAR_INTERCAMBIOS_ACTIVOS:
+                return Respuesta.ok(intercambios.listarIntercambiosActivos(id));
+            case CONSULTAR_HISTORIAL:
+                return Respuesta.ok(intercambios.consultarHistorial(id));
+            case CONFIRMAR_ENTREGA:
+                return Respuesta.ok(intercambios.confirmarEntrega(id, s.getLong("idIntercambio")),
+                        "Registramos tu entrega.");
+            case CANCELAR_INTERCAMBIO:
+                return Respuesta.ok(intercambios.cancelarIntercambio(id, s.getLong("idIntercambio")),
+                        "El intercambio fue cancelado.");
             default:
                 return Respuesta.error("Operación no soportada: " + op);
         }

@@ -115,6 +115,8 @@ public class PantallaPropuestas extends PantallaBase {
                 Ui.espacio(acciones, 8);
                 agregarAccion(acciones, new Boton("Rechazar", Boton.Tipo.PELIGRO), () -> rechazar(p));
             }
+        } else if (p.getEstado() == EstadoPropuesta.ACEPTADA) {
+            agregarAccion(acciones, new Boton("Ver acuerdo", Boton.Tipo.SUAVE), () -> ventana.verIntercambios(false));
         }
         JPanel envoltura = new JPanel(new BorderLayout());
         envoltura.setOpaque(false);

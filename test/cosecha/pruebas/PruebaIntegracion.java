@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-// Clase de prueba para verificar el flujo del Avance 2 entre cliente y servidor
+// Clase de prueba para verificar el flujo completo entre cliente y servidor
 public class PruebaIntegracion {
 
     private static int correctas = 0;
@@ -47,7 +47,7 @@ public class PruebaIntegracion {
     }
 
     private static void ejecutarPruebas(ServidorAplicacion servidor, File archivo, LocalDate hoy) throws Exception {
-        System.out.println("=== Iniciando pruebas del Avance 2 ===");
+        System.out.println("=== Iniciando pruebas del sistema ===");
 
         // HU01 y HU02: Registro e inicio de sesión
         ClienteConexion anonimo = new ClienteConexion("localhost", puerto);
@@ -160,6 +160,42 @@ public class PruebaIntegracion {
         }
         comprobar(carlaRechazada, "HU06 - Al aceptar una propuesta, las demás pendientes se rechazan");
 
+        // HU08 y HU09: Seguimiento, confirmación de entregas, cancelación e historial
+        @SuppressWarnings("unchecked")
+        List<Intercambio> activosAna = (List<Intercambio>) ana.enviarOFallar(
+                new Solicitud(Operacion.LISTAR_INTERCAMBIOS_ACTIVOS)).getDatos();
+        comprobar(activosAna.size() == 1, "HU08 - Consultar intercambios activos pendientes de entrega");
+
+        comprobar(beto.enviar(new Solicitud(Operacion.CONFIRMAR_ENTREGA)
+                .con("idIntercambio", acuerdo.getId())).esExitosa(),
+                "HU08 - Confirmación de entrega del proponente");
+        comprobar(!ana.enviar(new Solicitud(Operacion.CANCELAR_INTERCAMBIO)
+                .con("idIntercambio", acuerdo.getId())).esExitosa(),
+                "HU08 - Impedir cancelar intercambio si alguien ya confirmó");
+        Intercambio cerrado = (Intercambio) ana.enviarOFallar(new Solicitud(Operacion.CONFIRMAR_ENTREGA)
+                .con("idIntercambio", acuerdo.getId())).getDatos();
+        comprobar(cerrado.getEstado() == EstadoIntercambio.COMPLETADO,
+                "HU08 - El intercambio se completa con ambas confirmaciones");
+
+        // Probar cancelación de acuerdo antes de confirmar (libera la reserva)
+        Publicacion guayabas = (Publicacion) crearPublicacion(carla, "Guayabas", new BigDecimal("4"), hoy.plusDays(6))
+                .getDatos();
+        PropuestaIntercambio propAnaGuayabas = (PropuestaIntercambio) proponer(ana, guayabas.getId(), "Yuca").getDatos();
+        Intercambio acuerdoCancelable = (Intercambio) aceptar(carla, propAnaGuayabas.getId(), hoy.plusDays(2))
+                .getDatos();
+        Intercambio cancelado = (Intercambio) ana.enviarOFallar(new Solicitud(Operacion.CANCELAR_INTERCAMBIO)
+                .con("idIntercambio", acuerdoCancelable.getId())).getDatos();
+        Publicacion guayabasDespues = (Publicacion) carla.enviarOFallar(new Solicitud(Operacion.CONSULTAR_PUBLICACION)
+                .con("idPublicacion", guayabas.getId())).getDatos();
+        comprobar(cancelado.getEstado() == EstadoIntercambio.CANCELADO
+                && guayabasDespues.getEstado() == EstadoPublicacion.DISPONIBLE,
+                "HU08 - Cancelar intercambio sin confirmaciones devuelve el lote a disponible");
+
+        @SuppressWarnings("unchecked")
+        List<Intercambio> historialAna = (List<Intercambio>) ana.enviarOFallar(
+                new Solicitud(Operacion.CONSULTAR_HISTORIAL)).getDatos();
+        comprobar(historialAna.size() == 2, "HU09 - Consultar historial con acuerdos completados y cancelados");
+
         // Prueba de concurrencia: dos sesiones de Beto intentan aceptar propuestas del mismo lote a la vez
         Publicacion papayas = (Publicacion) crearPublicacion(beto, "Papayas", new BigDecimal("2"), hoy.plusDays(5))
                 .getDatos();
@@ -213,8 +249,8 @@ public class PruebaIntegracion {
             @SuppressWarnings("unchecked")
             List<Publicacion> mias = (List<Publicacion>) anaReinicio.enviarOFallar(
                     new Solicitud(Operacion.LISTAR_MIS_PUBLICACIONES)).getDatos();
-            comprobar(mias.size() == 2 && mias.get(1).getEstado() == EstadoPublicacion.RESERVADA,
-                    "Persistencia - Los lotes reservados y acuerdos se mantienen al reiniciar el servidor");
+            comprobar(mias.size() == 2 && mias.get(1).getEstado() == EstadoPublicacion.INTERCAMBIADA,
+                    "Persistencia - Los lotes intercambiados e historial se mantienen al reiniciar el servidor");
             anaReinicio.cerrar();
         } finally {
             servidorReiniciado.detener();

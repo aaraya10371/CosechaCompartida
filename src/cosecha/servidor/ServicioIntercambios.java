@@ -209,6 +209,37 @@ public class ServicioIntercambios extends ServicioBase {
         });
     }
 
+    public ArrayList<Intercambio> listarIntercambiosActivos(long idUsuario) throws CosechaException {
+        return enLectura(() -> new ArrayList<>(almacen.intercambios().listarActivos(idUsuario)));
+    }
+
+    public ArrayList<Intercambio> consultarHistorial(long idUsuario) throws CosechaException {
+        return enLectura(() -> new ArrayList<>(almacen.intercambios().listarHistorial(idUsuario)));
+    }
+
+    public Intercambio confirmarEntrega(long idUsuario, long idIntercambio) throws CosechaException {
+        return enTransaccion(() -> {
+            Intercambio i = intercambio(idIntercambio);
+            i.confirmarEntrega(idUsuario);
+            if (i.estaCompletado()) {
+                i.getPropuestaAceptada().getPublicacion().completar();
+            }
+            almacen.intercambios().actualizar(i);
+            return i;
+        });
+    }
+
+    public Intercambio cancelarIntercambio(long idUsuario, long idIntercambio) throws CosechaException {
+        return enTransaccion(() -> {
+            Intercambio i = intercambio(idIntercambio);
+            i.cancelar(idUsuario);
+            i.getPropuestaAceptada().cancelar();
+            i.getPropuestaAceptada().getPublicacion().liberarReserva(hoy());
+            almacen.intercambios().actualizar(i);
+            return i;
+        });
+    }
+
     private void actualizarVencimientos() throws ReglaNegocioException {
         LocalDate hoy = hoy();
         for (Publicacion p : almacen.publicaciones().listarPorEstado(EstadoPublicacion.DISPONIBLE)) {
@@ -259,5 +290,13 @@ public class ServicioIntercambios extends ServicioBase {
             throw new NoEncontradoException("La propuesta ya no existe.");
         }
         return p;
+    }
+
+    private Intercambio intercambio(long id) throws NoEncontradoException {
+        Intercambio i = almacen.intercambios().buscarPorId(id);
+        if (i == null) {
+            throw new NoEncontradoException("El intercambio no existe.");
+        }
+        return i;
     }
 }
