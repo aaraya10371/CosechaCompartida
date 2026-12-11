@@ -15,9 +15,10 @@ import cosecha.modelo.Publicacion;
 import cosecha.modelo.UnidadMedida;
 import cosecha.modelo.Usuario;
 import cosecha.servidor.ServidorAplicacion;
-import cosecha.servidor.datos.AlmacenDatos;
+import cosecha.servidor.datos.ConexionBD;
 import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -31,22 +32,22 @@ public class PruebaIntegracion {
     private static int puerto;
 
     public static void main(String[] args) throws Exception {
-        File archivo = File.createTempFile("cosecha-prueba", ".dat");
-        archivo.delete();
+        File carpetaTemporal = Files.createTempDirectory("cosecha-bd-prueba").toFile();
+        File carpetaBD = new File(carpetaTemporal, "cosecha_db");
 
-        ServidorAplicacion servidor = new ServidorAplicacion(new AlmacenDatos(archivo));
+        ServidorAplicacion servidor = new ServidorAplicacion(new ConexionBD(carpetaBD));
         puerto = servidor.iniciar(0);
         LocalDate hoy = LocalDate.now();
 
         try {
-            ejecutarPruebas(servidor, archivo, hoy);
+            ejecutarPruebas(servidor, carpetaBD, hoy);
         } finally {
             servidor.detener();
-            archivo.delete();
+            borrarCarpeta(carpetaTemporal);
         }
     }
 
-    private static void ejecutarPruebas(ServidorAplicacion servidor, File archivo, LocalDate hoy) throws Exception {
+    private static void ejecutarPruebas(ServidorAplicacion servidor, File carpetaBD, LocalDate hoy) throws Exception {
         System.out.println("=== Iniciando pruebas del sistema ===");
 
         // HU01 y HU02: Registro e inicio de sesión
@@ -242,7 +243,7 @@ public class PruebaIntegracion {
         anonimo.cerrar();
         servidor.detener();
 
-        ServidorAplicacion servidorReiniciado = new ServidorAplicacion(new AlmacenDatos(archivo));
+        ServidorAplicacion servidorReiniciado = new ServidorAplicacion(new ConexionBD(carpetaBD));
         try {
             puerto = servidorReiniciado.iniciar(0);
             ClienteConexion anaReinicio = iniciarSesion("ana@correo.com");
@@ -250,7 +251,7 @@ public class PruebaIntegracion {
             List<Publicacion> mias = (List<Publicacion>) anaReinicio.enviarOFallar(
                     new Solicitud(Operacion.LISTAR_MIS_PUBLICACIONES)).getDatos();
             comprobar(mias.size() == 2 && mias.get(1).getEstado() == EstadoPublicacion.INTERCAMBIADA,
-                    "Persistencia - Los lotes intercambiados e historial se mantienen al reiniciar el servidor");
+                    "Persistencia JDBC - Los lotes intercambiados e historial se mantienen al reiniciar el servidor");
             anaReinicio.cerrar();
         } finally {
             servidorReiniciado.detener();
@@ -326,5 +327,15 @@ public class PruebaIntegracion {
                 .con("idPropuesta", idPropuesta)
                 .con("lugar", "Parque central")
                 .con("fechaEntrega", LocalDateTime.of(dia, LocalTime.of(10, 0))));
+    }
+
+    private static void borrarCarpeta(File carpeta) {
+        File[] hijos = carpeta.listFiles();
+        if (hijos != null) {
+            for (File hijo : hijos) {
+                borrarCarpeta(hijo);
+            }
+        }
+        carpeta.delete();
     }
 }

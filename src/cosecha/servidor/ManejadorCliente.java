@@ -8,7 +8,6 @@ import cosecha.excepciones.CosechaException;
 import cosecha.modelo.CategoriaAlimento;
 import cosecha.modelo.UnidadMedida;
 import cosecha.modelo.Usuario;
-import cosecha.servidor.datos.AlmacenDatos;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -20,14 +19,11 @@ import java.net.SocketException;
 public class ManejadorCliente implements Runnable {
 
     private final Socket socket;
-    private final AlmacenDatos almacen;
     private final ServicioUsuarios usuarios;
     private final ServicioIntercambios intercambios;
 
-    public ManejadorCliente(Socket socket, AlmacenDatos almacen, ServicioUsuarios usuarios,
-            ServicioIntercambios intercambios) {
+    public ManejadorCliente(Socket socket, ServicioUsuarios usuarios, ServicioIntercambios intercambios) {
         this.socket = socket;
-        this.almacen = almacen;
         this.usuarios = usuarios;
         this.intercambios = intercambios;
     }
@@ -48,15 +44,10 @@ public class ManejadorCliente implements Runnable {
                     continue;
                 }
 
-                almacen.bloquear();
-                try {
-                    Respuesta respuesta = atender((Solicitud) recibido);
-                    salida.reset();
-                    salida.writeObject(respuesta);
-                    salida.flush();
-                } finally {
-                    almacen.desbloquear();
-                }
+                Respuesta respuesta = atender((Solicitud) recibido);
+                salida.reset();
+                salida.writeObject(respuesta);
+                salida.flush();
             }
         } catch (EOFException | SocketException e) {
             // El cliente cerró la ventana o se desconectó
