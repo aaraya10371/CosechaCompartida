@@ -4,6 +4,7 @@ import cosecha.excepciones.ReglaNegocioException;
 import cosecha.excepciones.ValidacionException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Lote completo de un alimento que un vecino ofrece. No se divide: quien lo
@@ -41,6 +42,23 @@ public class Publicacion extends EntidadBase {
         this.descripcion = descripcion.trim();
         this.fechaLimite = fechaLimite;
         this.estado = EstadoPublicacion.DISPONIBLE;
+    }
+
+    public Publicacion(long id, Usuario cultivador, String alimento, CategoriaAlimento categoria,
+            BigDecimal cantidad, UnidadMedida unidad, String zona, String preferencias,
+            String descripcion, LocalDate fechaLimite, EstadoPublicacion estado, LocalDateTime fechaCreacion) {
+        setId(id);
+        setFechaCreacion(fechaCreacion);
+        this.cultivador = cultivador;
+        this.alimento = alimento;
+        this.categoria = categoria;
+        this.cantidad = cantidad;
+        this.unidad = unidad;
+        this.zona = zona;
+        this.preferencias = preferencias == null ? "" : preferencias;
+        this.descripcion = descripcion;
+        this.fechaLimite = fechaLimite;
+        this.estado = estado;
     }
 
     public static void validarDatos(String alimento, CategoriaAlimento categoria, BigDecimal cantidad,

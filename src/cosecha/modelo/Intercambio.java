@@ -42,6 +42,28 @@ public class Intercambio extends EntidadBase {
         this.estado = EstadoIntercambio.PENDIENTE_ENTREGA;
     }
 
+    public Intercambio(long id, PropuestaIntercambio propuestaAceptada, String alimentoPublicado,
+            BigDecimal cantidadPublicada, UnidadMedida unidadPublicada, String alimentoOfrecido,
+            BigDecimal cantidadOfrecida, UnidadMedida unidadOfrecida, String lugarEntrega,
+            LocalDateTime fechaEntrega, LocalDateTime fechaCreacion, LocalDateTime fechaCierre,
+            boolean confirmacionCultivador, boolean confirmacionProponente, EstadoIntercambio estado) {
+        setId(id);
+        setFechaCreacion(fechaCreacion);
+        this.propuestaAceptada = propuestaAceptada;
+        this.alimentoPublicado = alimentoPublicado;
+        this.cantidadPublicada = cantidadPublicada;
+        this.unidadPublicada = unidadPublicada;
+        this.alimentoOfrecido = alimentoOfrecido;
+        this.cantidadOfrecida = cantidadOfrecida;
+        this.unidadOfrecida = unidadOfrecida;
+        this.lugarEntrega = lugarEntrega;
+        this.fechaEntrega = fechaEntrega;
+        this.fechaCierre = fechaCierre;
+        this.confirmacionCultivador = confirmacionCultivador;
+        this.confirmacionProponente = confirmacionProponente;
+        this.estado = estado;
+    }
+
     /** Cada participante confirma únicamente su propia entrega. */
     public void confirmarEntrega(long idUsuario) throws AccesoDenegadoException, ReglaNegocioException {
         exigirParticipante(idUsuario);
