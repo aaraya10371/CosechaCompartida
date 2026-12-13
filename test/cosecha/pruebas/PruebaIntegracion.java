@@ -15,15 +15,16 @@ import cosecha.modelo.Publicacion;
 import cosecha.modelo.UnidadMedida;
 import cosecha.modelo.Usuario;
 import cosecha.servidor.ServidorAplicacion;
-import cosecha.servidor.datos.AlmacenDatos;
+import cosecha.servidor.datos.ConexionBD;
 import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-// Clase de prueba para verificar el flujo del Avance 2 entre cliente y servidor
+// Clase de prueba para verificar el flujo completo entre cliente y servidor
 public class PruebaIntegracion {
 
     private static int correctas = 0;
@@ -31,23 +32,23 @@ public class PruebaIntegracion {
     private static int puerto;
 
     public static void main(String[] args) throws Exception {
-        File archivo = File.createTempFile("cosecha-prueba", ".dat");
-        archivo.delete();
+        File carpetaTemporal = Files.createTempDirectory("cosecha-bd-prueba").toFile();
+        File carpetaBD = new File(carpetaTemporal, "cosecha_db");
 
-        ServidorAplicacion servidor = new ServidorAplicacion(new AlmacenDatos(archivo));
+        ServidorAplicacion servidor = new ServidorAplicacion(new ConexionBD(carpetaBD));
         puerto = servidor.iniciar(0);
         LocalDate hoy = LocalDate.now();
 
         try {
-            ejecutarPruebas(servidor, archivo, hoy);
+            ejecutarPruebas(servidor, carpetaBD, hoy);
         } finally {
             servidor.detener();
-            archivo.delete();
+            borrarCarpeta(carpetaTemporal);
         }
     }
 
-    private static void ejecutarPruebas(ServidorAplicacion servidor, File archivo, LocalDate hoy) throws Exception {
-        System.out.println("=== Iniciando pruebas del Avance 2 ===");
+    private static void ejecutarPruebas(ServidorAplicacion servidor, File carpetaBD, LocalDate hoy) throws Exception {
+        System.out.println("=== Iniciando pruebas del sistema ===");
 
         // HU01 y HU02: Registro e inicio de sesión
         ClienteConexion anonimo = new ClienteConexion("localhost", puerto);
@@ -160,6 +161,42 @@ public class PruebaIntegracion {
         }
         comprobar(carlaRechazada, "HU06 - Al aceptar una propuesta, las demás pendientes se rechazan");
 
+        // HU08 y HU09: Seguimiento, confirmación de entregas, cancelación e historial
+        @SuppressWarnings("unchecked")
+        List<Intercambio> activosAna = (List<Intercambio>) ana.enviarOFallar(
+                new Solicitud(Operacion.LISTAR_INTERCAMBIOS_ACTIVOS)).getDatos();
+        comprobar(activosAna.size() == 1, "HU08 - Consultar intercambios activos pendientes de entrega");
+
+        comprobar(beto.enviar(new Solicitud(Operacion.CONFIRMAR_ENTREGA)
+                .con("idIntercambio", acuerdo.getId())).esExitosa(),
+                "HU08 - Confirmación de entrega del proponente");
+        comprobar(!ana.enviar(new Solicitud(Operacion.CANCELAR_INTERCAMBIO)
+                .con("idIntercambio", acuerdo.getId())).esExitosa(),
+                "HU08 - Impedir cancelar intercambio si alguien ya confirmó");
+        Intercambio cerrado = (Intercambio) ana.enviarOFallar(new Solicitud(Operacion.CONFIRMAR_ENTREGA)
+                .con("idIntercambio", acuerdo.getId())).getDatos();
+        comprobar(cerrado.getEstado() == EstadoIntercambio.COMPLETADO,
+                "HU08 - El intercambio se completa con ambas confirmaciones");
+
+        // Probar cancelación de acuerdo antes de confirmar (libera la reserva)
+        Publicacion guayabas = (Publicacion) crearPublicacion(carla, "Guayabas", new BigDecimal("4"), hoy.plusDays(6))
+                .getDatos();
+        PropuestaIntercambio propAnaGuayabas = (PropuestaIntercambio) proponer(ana, guayabas.getId(), "Yuca").getDatos();
+        Intercambio acuerdoCancelable = (Intercambio) aceptar(carla, propAnaGuayabas.getId(), hoy.plusDays(2))
+                .getDatos();
+        Intercambio cancelado = (Intercambio) ana.enviarOFallar(new Solicitud(Operacion.CANCELAR_INTERCAMBIO)
+                .con("idIntercambio", acuerdoCancelable.getId())).getDatos();
+        Publicacion guayabasDespues = (Publicacion) carla.enviarOFallar(new Solicitud(Operacion.CONSULTAR_PUBLICACION)
+                .con("idPublicacion", guayabas.getId())).getDatos();
+        comprobar(cancelado.getEstado() == EstadoIntercambio.CANCELADO
+                && guayabasDespues.getEstado() == EstadoPublicacion.DISPONIBLE,
+                "HU08 - Cancelar intercambio sin confirmaciones devuelve el lote a disponible");
+
+        @SuppressWarnings("unchecked")
+        List<Intercambio> historialAna = (List<Intercambio>) ana.enviarOFallar(
+                new Solicitud(Operacion.CONSULTAR_HISTORIAL)).getDatos();
+        comprobar(historialAna.size() == 2, "HU09 - Consultar historial con acuerdos completados y cancelados");
+
         // Prueba de concurrencia: dos sesiones de Beto intentan aceptar propuestas del mismo lote a la vez
         Publicacion papayas = (Publicacion) crearPublicacion(beto, "Papayas", new BigDecimal("2"), hoy.plusDays(5))
                 .getDatos();
@@ -206,15 +243,15 @@ public class PruebaIntegracion {
         anonimo.cerrar();
         servidor.detener();
 
-        ServidorAplicacion servidorReiniciado = new ServidorAplicacion(new AlmacenDatos(archivo));
+        ServidorAplicacion servidorReiniciado = new ServidorAplicacion(new ConexionBD(carpetaBD));
         try {
             puerto = servidorReiniciado.iniciar(0);
             ClienteConexion anaReinicio = iniciarSesion("ana@correo.com");
             @SuppressWarnings("unchecked")
             List<Publicacion> mias = (List<Publicacion>) anaReinicio.enviarOFallar(
                     new Solicitud(Operacion.LISTAR_MIS_PUBLICACIONES)).getDatos();
-            comprobar(mias.size() == 2 && mias.get(1).getEstado() == EstadoPublicacion.RESERVADA,
-                    "Persistencia - Los lotes reservados y acuerdos se mantienen al reiniciar el servidor");
+            comprobar(mias.size() == 2 && mias.get(1).getEstado() == EstadoPublicacion.INTERCAMBIADA,
+                    "Persistencia JDBC - Los lotes intercambiados e historial se mantienen al reiniciar el servidor");
             anaReinicio.cerrar();
         } finally {
             servidorReiniciado.detener();
@@ -290,5 +327,15 @@ public class PruebaIntegracion {
                 .con("idPropuesta", idPropuesta)
                 .con("lugar", "Parque central")
                 .con("fechaEntrega", LocalDateTime.of(dia, LocalTime.of(10, 0))));
+    }
+
+    private static void borrarCarpeta(File carpeta) {
+        File[] hijos = carpeta.listFiles();
+        if (hijos != null) {
+            for (File hijo : hijos) {
+                borrarCarpeta(hijo);
+            }
+        }
+        carpeta.delete();
     }
 }

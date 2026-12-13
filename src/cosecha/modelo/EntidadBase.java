@@ -28,7 +28,7 @@ public abstract class EntidadBase implements Serializable {
         return fechaCreacion;
     }
 
-    protected void setFechaCreacion(LocalDateTime fechaCreacion) {
+    public void setFechaCreacion(LocalDateTime fechaCreacion) {
         this.fechaCreacion = fechaCreacion;
     }
 

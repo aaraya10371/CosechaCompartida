@@ -20,7 +20,12 @@ public enum Operacion {
     LISTAR_PROPUESTAS_ENVIADAS(true),
     ACEPTAR_PROPUESTA(true),
     RECHAZAR_PROPUESTA(true),
-    CANCELAR_PROPUESTA(true);
+    CANCELAR_PROPUESTA(true),
+
+    LISTAR_INTERCAMBIOS_ACTIVOS(true),
+    CONSULTAR_HISTORIAL(true),
+    CONFIRMAR_ENTREGA(true),
+    CANCELAR_INTERCAMBIO(true);
 
     private final boolean requiereSesion;
 

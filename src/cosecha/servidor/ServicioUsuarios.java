@@ -5,7 +5,8 @@ import cosecha.excepciones.AccesoDenegadoException;
 import cosecha.excepciones.CosechaException;
 import cosecha.excepciones.ValidacionException;
 import cosecha.modelo.Usuario;
-import cosecha.servidor.datos.AlmacenDatos;
+import cosecha.servidor.datos.ConexionBD;
+import cosecha.servidor.datos.UsuarioRepositorio;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -15,9 +16,10 @@ public class ServicioUsuarios extends ServicioBase {
 
     // Guarda las sesiones activas (token -> idUsuario)
     private final Map<String, Long> sesiones = new ConcurrentHashMap<>();
+    private final UsuarioRepositorio usuarioRepo = new UsuarioRepositorio();
 
-    public ServicioUsuarios(AlmacenDatos almacen) {
-        super(almacen);
+    public ServicioUsuarios(ConexionBD conexionBD) {
+        super(conexionBD);
     }
 
     public Usuario registrar(String nombre, String correo, String clave, String confirmacion, String zona)
@@ -38,13 +40,13 @@ public class ServicioUsuarios extends ServicioBase {
         if (!clave.equals(confirmacion)) {
             throw new ValidacionException("Las contraseñas no coinciden.");
         }
-        return enTransaccion(() -> {
-            if (almacen.usuarios().buscarPorCorreo(c) != null) {
+        return enTransaccion(con -> {
+            if (usuarioRepo.buscarPorCorreo(con, c) != null) {
                 throw new ValidacionException("Ya existe una cuenta con ese correo electrónico.");
             }
             String sal = Seguridad.generarSal();
             Usuario u = new Usuario(n, c, Seguridad.calcularHash(clave, sal), sal, z);
-            almacen.usuarios().insertar(u);
+            usuarioRepo.insertar(con, u);
             return u.copiaPublica();
         });
     }
@@ -54,7 +56,7 @@ public class ServicioUsuarios extends ServicioBase {
         if (c.isEmpty() || clave == null || clave.isEmpty()) {
             throw new ValidacionException("Ingresá tu correo y tu contraseña.");
         }
-        Usuario u = enLectura(() -> almacen.usuarios().buscarPorCorreo(c));
+        Usuario u = enLectura(con -> usuarioRepo.buscarPorCorreo(con, c));
         if (u == null || !Seguridad.claveCorrecta(clave, u.getSalContrasena(), u.getHashContrasena())) {
             throw new AccesoDenegadoException("Correo o contraseña incorrectos.");
         }
@@ -74,7 +76,7 @@ public class ServicioUsuarios extends ServicioBase {
         if (id == null) {
             throw new AccesoDenegadoException("Tu sesión no es válida. Volvé a ingresar.");
         }
-        Usuario u = enLectura(() -> almacen.usuarios().buscarPorId(id));
+        Usuario u = enLectura(con -> usuarioRepo.buscarPorId(con, id));
         if (u == null) {
             sesiones.remove(token);
             throw new AccesoDenegadoException("La cuenta ya no existe.");
@@ -88,13 +90,13 @@ public class ServicioUsuarios extends ServicioBase {
 
     public Usuario actualizarPerfil(String token, String nombre, String zona) throws CosechaException {
         long id = usuarioDeSesion(token).getId();
-        return enTransaccion(() -> {
-            Usuario u = almacen.usuarios().buscarPorId(id);
+        return enTransaccion(con -> {
+            Usuario u = usuarioRepo.buscarPorId(con, id);
             if (u == null) {
                 throw new AccesoDenegadoException("La cuenta ya no existe.");
             }
             u.actualizarPerfil(nombre, zona);
-            almacen.usuarios().actualizarPerfil(u);
+            usuarioRepo.actualizarPerfil(con, u);
             return u.copiaPublica();
         });
     }

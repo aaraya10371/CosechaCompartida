@@ -3,6 +3,7 @@
 /dist/
 /datos/
 /nbproject/private/
+derby.log
 *.class
 .DS_Store
 .idea/

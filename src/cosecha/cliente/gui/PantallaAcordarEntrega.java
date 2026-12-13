@@ -110,7 +110,7 @@ public class PantallaAcordarEntrega extends PantallaBase {
         ejecutar(s, r -> {
             mostrarInfo(r.getMensaje());
             propuesta = null;
-            ventana.verPropuestas(false);
+            ventana.verIntercambios(false);
         });
     }
 

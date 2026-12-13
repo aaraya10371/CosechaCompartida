@@ -1,6 +1,6 @@
 package cosecha.servidor;
 
-import cosecha.servidor.datos.AlmacenDatos;
+import cosecha.servidor.datos.ConexionBD;
 import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -11,16 +11,16 @@ public class ServidorAplicacion {
 
     public static final int PUERTO_PREDETERMINADO = 5050;
 
-    private final AlmacenDatos almacen;
+    private final ConexionBD conexionBD;
     private final ServicioUsuarios servicioUsuarios;
     private final ServicioIntercambios servicioIntercambios;
     private ServerSocket serverSocket;
     private boolean activo;
 
-    public ServidorAplicacion(AlmacenDatos almacen) {
-        this.almacen = almacen;
-        this.servicioUsuarios = new ServicioUsuarios(almacen);
-        this.servicioIntercambios = new ServicioIntercambios(almacen);
+    public ServidorAplicacion(ConexionBD conexionBD) {
+        this.conexionBD = conexionBD;
+        this.servicioUsuarios = new ServicioUsuarios(conexionBD);
+        this.servicioIntercambios = new ServicioIntercambios(conexionBD);
     }
 
     public int iniciar(int puerto) throws IOException {
@@ -37,7 +37,7 @@ public class ServidorAplicacion {
             try {
                 Socket cliente = serverSocket.accept();
                 ManejadorCliente manejador = new ManejadorCliente(
-                        cliente, almacen, servicioUsuarios, servicioIntercambios);
+                        cliente, servicioUsuarios, servicioIntercambios);
                 Thread hiloCliente = new Thread(manejador, "Cliente-" + numeroCliente++);
                 hiloCliente.start();
             } catch (SocketException e) {
@@ -59,6 +59,7 @@ public class ServidorAplicacion {
         } catch (IOException e) {
             System.err.println("Error al cerrar el servidor: " + e.getMessage());
         }
+        conexionBD.detener();
     }
 
     public ServicioUsuarios getServicioUsuarios() {
@@ -72,17 +73,18 @@ public class ServidorAplicacion {
     public static void main(String[] args) {
         try {
             int puerto = args.length > 0 ? Integer.parseInt(args[0]) : PUERTO_PREDETERMINADO;
-            File archivo = new File(args.length > 1 ? args[1] : "datos/cosecha.dat");
-            AlmacenDatos almacen = new AlmacenDatos(archivo);
-            ServidorAplicacion servidor = new ServidorAplicacion(almacen);
+            File carpetaBD = new File(args.length > 1 ? args[1] : "datos/cosecha_db");
+            ConexionBD conexionBD = new ConexionBD(carpetaBD);
+            ServidorAplicacion servidor = new ServidorAplicacion(conexionBD);
 
-            if (almacen.estaVacio()) {
+            if (conexionBD.estaVacia()) {
                 DatosIniciales.cargar(servidor);
-                System.out.println("Datos iniciales de prueba cargados.");
+                System.out.println("Datos iniciales de prueba cargados en la base de datos.");
             }
 
             int puertoReal = servidor.iniciar(puerto);
             System.out.println("Servidor de Cosecha Compartida iniciado en el puerto " + puertoReal);
+            System.out.println("Base de datos JDBC (Apache Derby): " + carpetaBD.getAbsolutePath());
         } catch (Exception e) {
             System.err.println("No se pudo iniciar el servidor: " + e.getMessage());
         }

@@ -3,6 +3,7 @@ package cosecha.modelo;
 import cosecha.excepciones.ReglaNegocioException;
 import cosecha.excepciones.ValidacionException;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * Oferta de trueque que un vecino hace por el lote completo de una publicación.
@@ -29,6 +30,20 @@ public class PropuestaIntercambio extends EntidadBase {
         this.unidad = unidad;
         this.mensaje = mensaje == null ? "" : mensaje.trim();
         this.estado = EstadoPropuesta.PENDIENTE;
+    }
+
+    public PropuestaIntercambio(long id, Publicacion publicacion, Usuario proponente, String alimentoOfrecido,
+            BigDecimal cantidadOfrecida, UnidadMedida unidad, String mensaje, EstadoPropuesta estado,
+            LocalDateTime fechaCreacion) {
+        setId(id);
+        setFechaCreacion(fechaCreacion);
+        this.publicacion = publicacion;
+        this.proponente = proponente;
+        this.alimentoOfrecido = alimentoOfrecido;
+        this.cantidadOfrecida = cantidadOfrecida;
+        this.unidad = unidad;
+        this.mensaje = mensaje == null ? "" : mensaje;
+        this.estado = estado;
     }
 
     public static void validarDatos(String alimento, BigDecimal cantidad, UnidadMedida unidad)
